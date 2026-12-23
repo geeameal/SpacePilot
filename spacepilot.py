@@ -14,14 +14,15 @@ import webbrowser
 
 from core import VERSION, RELEASES, cleanup_rules, clean, disk_usage, format_size, largest_files, local_appdata, scan
 from monitor import data_dir, history, run_monitor, schedule
+from archive_ui import ArchivePanel
 
 
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
         self.title(f"SpacePilot  |  {VERSION} Development Preview")
-        self.geometry("900x680")
-        self.minsize(720, 580)
+        self.geometry("1040x730")
+        self.minsize(960, 650)
         self.configure(bg="#f3f6fa")
         self.rules = cleanup_rules(local_appdata())
         self.candidates = []
@@ -47,9 +48,11 @@ class App(tk.Tk):
         tabs.pack(fill="both", expand=True, pady=16)
         cleanup_tab = ttk.Frame(tabs, padding=10)
         files_tab = ttk.Frame(tabs, padding=10)
+        archive_tab = ttk.Frame(tabs, padding=10)
         settings_tab = ttk.Frame(tabs, padding=10)
         tabs.add(cleanup_tab, text="Cleanup")
         tabs.add(files_tab, text="Large files")
+        tabs.add(archive_tab, text="Smart archive")
         tabs.add(settings_tab, text="Monitoring & updates")
         ttk.Label(cleanup_tab, text="Eligible files are listed by category. Uncheck a category to keep it.").pack(anchor="w")
         self.flags = {r: tk.BooleanVar(value=True) for r in self.rules}
@@ -95,6 +98,7 @@ class App(tk.Tk):
             ttk.Button(settings_tab, text=title, command=action).pack(anchor="w", pady=3)
         self.status = ttk.Label(self.wrap, text="Ready")
         self.status.pack(anchor="w")
+        self.archive_panel = ArchivePanel(archive_tab, self)
 
     def close(self):
         if self.busy:
@@ -114,7 +118,7 @@ class App(tk.Tk):
             ttk.Progressbar(row, maximum=100, value=100-pct).pack(side="left", fill="x", expand=True)
             ttk.Label(row, text=f"{pct:.1f}% free", width=12).pack(side="left", padx=8)
 
-    def worker(self, label, work, done):
+    def worker(self, label, work, done, always=None):
         if self.busy:
             messagebox.showinfo("SpacePilot", "An operation is already running.")
             return
@@ -132,11 +136,15 @@ class App(tk.Tk):
             self.busy = False
             self.scan_btn.configure(state="normal")
             self.status.configure(text="Ready" if error is None else "Operation failed")
-            if error is not None:
-                messagebox.showerror("SpacePilot", error)
-            else:
-                done(value)
-            self.update_total()
+            try:
+                if error is not None:
+                    messagebox.showerror("SpacePilot", error)
+                else:
+                    done(value)
+            finally:
+                if always:
+                    always()
+                self.update_total()
         threading.Thread(target=execute, daemon=True).start()
 
     def scan_preview(self):

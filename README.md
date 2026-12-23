@@ -2,7 +2,7 @@
 
 A lightweight Windows utility for storage monitoring, review-first disk cleanup and finding large files. Built for people who regularly handle large projects, datasets, and development tools.
 
-**v0.1.0 — development preview**, not yet a production-ready cleaner. Always review what is selected, back up important files and test the app with nonessential data first.
+**v0.2.0 — development preview**, not yet a production-ready cleaner. Always review what is selected, back up important files and test the app with nonessential data first.
 
 ## Get started
 
@@ -23,9 +23,19 @@ No Python packages are needed at runtime. Do not run as Administrator.
 - **Cleanup:** scan, review estimated file counts/bytes and exact file paths, choose categories, explicitly confirm permanent deletion. A fresh scan is required after each cleanup.
 - **Allowed cleanup:** top-level `.tmp` and `.temp` files in Local AppData Temp, older than 14 days; pip HTTP caches older than 7 days and wheel caches older than 30 days. Last-write and last-access age are checked. Cache downloads may need to be fetched again.
 - **Large files:** pick a folder for a read-only report of up to 50 files at least 100 MiB. Double-click to open the containing directory. This scan may take a while.
+- **Smart archive:** scan a personal folder or drive with adjustable age (30–365 days) and minimum size (10–1024 MiB). Recommendations use the most recent of recorded access, modification and available creation timestamps. See the largest 250 matches, their paths, dates and estimated logical bytes. Cancel a long scan, export displayed candidates as CSV, or select an external destination to check capacity. This is a read-only, on-demand recommendation engine: it never transfers or deletes files. Windows can disable or delay access-time updates, so old timestamps are not proof of inactivity. Copy projects as complete units with related files, verify them, and decide manually whether to remove originals. Do not treat different drive letters as proof of separate physical drives.
 - **Monitoring:** optional Windows scheduled task every two hours, while signed in; alerts below 15% free, at most once per day. No background resident scan or scheduled deletion. Disable monitoring before relocating or deleting the application.
 - **History:** local rotating log under Local AppData/SpacePilot.
 - **Updates:** manually check the project's official GitHub release metadata and open the release page. No silent downloading or execution.
+
+## Archive workflow
+1. Select **Smart archive**, then a personal source folder or drive (e.g. your D: project folder).
+2. Choose age and size thresholds, then scan. The report includes selected document, media, GIS and archive extensions, not every file type.
+3. Review large candidates and open their containing folders. GIS projects can rely on sidecars, linked datasets, and relative paths.
+4. Choose an actual separate external drive and compare its free space with the estimate.
+5. Copy complete project folders manually; check the copies and ensure projects open before deciding to remove anything.
+
+The scan excludes recognized system, hidden, cloud-sync, temporary, application and development-environment folders and does not follow links/reparse points. It cannot know whether a particular file is still required by another application. The summary is logical bytes and may include more matches than the displayed/exported 250 largest. No file content is read, no personal usage tracking is enabled, and no archive scans run automatically.
 
 ## Safety boundaries
 No recursive removal of Temp, Downloads, Documents, GIS data, project folders, personal files, registry, Windows Update files, system folders or restore points. Only the four fixed allowlisted categories may be cleaned. Symlinks, reparse points and hardlinked files are skipped; the preview is compared with the current file just before deletion. Access denied and changed files are skipped. As with any path-based cleaner, do not run concurrently with software that is actively manipulating these cache locations. There is no undo. Space estimates are logical file bytes, not a guarantee of physical capacity recovered.
@@ -44,6 +54,7 @@ The executable is built in `dist/SpacePilot.exe`. GitHub Actions builds it on Wi
 
 ## Roadmap
 - Windows live-machine testing and signed releases.
+- Optional weekly archive recommendations and verified copy workflow.
 - More narrowly validated cache categories and safe Windows-native cleanup integration.
 - User-configurable opt-in automatic cleanup after safety testing.
 - Duplicate finder (read-only first), CPU/RAM monitoring, startup diagnostics.

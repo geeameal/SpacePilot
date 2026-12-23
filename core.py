@@ -10,7 +10,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 RELEASES = "https://github.com/geeameal/SpacePilot/releases"
 REPARSE = 0x400
 
