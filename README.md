@@ -2,7 +2,7 @@
 
 A lightweight Windows utility for storage monitoring, review-first disk cleanup and finding large files. Built for people who regularly handle large projects, datasets, and development tools.
 
-**v0.3.0 — development preview**, not yet a production-ready cleaner. Always review what is selected, back up important files and test the app with nonessential data first.
+**v0.4.0 — development preview**, not yet a production-ready cleaner. Always review what is selected, back up important files and test the app with nonessential data first.
 
 ## Get started
 
@@ -29,14 +29,15 @@ Source execution requires the signing-verification dependency: `py -3 -m pip ins
 - **Progress:** the operation bar animates during discovery and displays live scanned/matching file counts. Cleanup and update downloads show measurable progress when a total is known.
 - **Updates:** publisher-signed release checks at launch and daily, and optional user-confirmed side-by-side installation (after the publisher configures a pinned signing key). A verified, newer release can specify a minimum supported version. An unavailable, unsigned or invalid service cannot lock the app. See [Update guidance](docs/UPDATES.md).
 
-## Archive workflow
-1. Select **Smart archive**, then a personal source folder or drive (e.g. your D: project folder).
-2. Choose age and size thresholds, then scan. The report includes selected document, media, GIS and archive extensions, not every file type.
-3. Review large candidates and open their containing folders. GIS projects can rely on sidecars, linked datasets, and relative paths.
-4. Choose an actual separate external drive and compare its free space with the estimate.
-5. Copy complete project folders manually; check the copies and ensure projects open before deciding to remove anything.
+## Archive workflow — folder-first
+1. Select **Smart archive**, choose a personal source folder or drive, set age and minimum size.
+2. Leave **Group whole folders** enabled and scan. Each immediate child directory is one nonoverlapping group, including observed sizes of all its regular files recursively, regardless of individual size or extension. Loose files in the source root are separate; the scan root itself is never recommended.
+3. Review the full folder, old matching bytes, newest recorded activity and number of recently active files. Recognized older data is combined to meet the size threshold; even many small files can qualify. Excluded/unreadable paths, hardlinks and software indicators prevent whole-folder archive/delete recommendations. Docker application directories and ISO images are excluded from individual archive recommendations.
+4. Mixed folders can be explored with **Scan inside**; **Up one folder** returns to the parent. Select a result and set a review decision (Keep, Archive, or Review for deletion). Mixed, software-like, incomplete or cancelled results can only be marked Review or Keep.
+5. **Reveal in Explorer** selects the whole folder in its parent, so you can copy the entire folder or inspect it before moving or deleting. Loose GIS components open their containing directory. The decision is not an executed action. Choose an actual separate external drive, copy the entire project, verify it opens, and only then consider removing the original. For deletion, independently establish that the folder is obsolete or backed up; timestamp age alone is not sufficient.
+6. Export CSV to preserve the visible results and the decisions. Only up to 250 displayed groups are exported; aggregate summary covers all matching groups. Folder sizes with exclusions are observed, not exact full sizes. Uncheck grouping to inspect individual files.
 
-The scan excludes recognized system, hidden, cloud-sync, temporary, application and development-environment folders and does not follow links/reparse points. It cannot know whether a particular file is still required by another application. The summary is logical bytes and may include more matches than the displayed/exported 250 largest. No file content is read, no personal usage tracking is enabled, and no archive scans run automatically.
+The scan excludes recognized system, hidden, cloud-sync, temporary, application and development-environment folders, and does not follow links/reparse points. Software detection is conservative and not exhaustive. Windows may disable/delay last-access recording. SpacePilot cannot know whether another application uses a specific file. Group inspection and recommendations are read-only; no automatic transfer or deletion is performed.
 
 ## Safety boundaries
 No recursive removal of Temp, Downloads, Documents, GIS data, project folders, personal files, registry, Windows Update files, system folders or restore points. Only the four fixed allowlisted categories may be cleaned. Symlinks, reparse points and hardlinked files are skipped; the preview is compared with the current file just before deletion. Access denied and changed files are skipped. As with any path-based cleaner, do not run concurrently with software that is actively manipulating these cache locations. There is no undo. Space estimates are logical file bytes, not a guarantee of physical capacity recovered.
