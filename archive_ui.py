@@ -122,7 +122,7 @@ class ArchivePanel:
             self.destination_label.configure(text="Destination not available. Reconnect the drive.")
 
     def scan(self):
-        if self.app.busy:
+        if self.app.busy or not self.app.allow_new_operation():
             return
         if self.root_path is None:
             self.choose_source()
@@ -139,8 +139,10 @@ class ArchivePanel:
         self.cancel_btn.configure(state="normal")
         self.export_btn.configure(state="disabled")
         self.summary.configure(text="Scanning file metadata. Large drives may take time.")
+        def progress(examined, matches, size, directory):
+            self.app.report_progress(f"Scanned {examined:,} files  |  {matches:,} archive matches  |  {format_size(size)}")
         def work():
-            return archive_scan(source, days, minimum, cancel=event)
+            return archive_scan(source, days, minimum, cancel=event, progress=progress)
         self.app.worker("Scanning archive candidates (read-only)…", work, self.show_result,
                         always=self.scan_finished)
 
@@ -148,6 +150,7 @@ class ArchivePanel:
         if self.cancel_event:
             self.cancel_event.set()
             self.cancel_btn.configure(state="disabled")
+            self.summary.configure(text="Cancelling scan…")
 
     def scan_finished(self):
         self.scan_btn.configure(state="normal")

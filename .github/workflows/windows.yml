@@ -14,14 +14,63 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Install dependencies
+        run: python -m pip install -r requirements.txt pyinstaller==6.11.1
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
       - name: Build executable
+        run: python -m PyInstaller --noconfirm --clean --onefile --windowed --name SpacePilot spacepilot.py
+      - name: Test packaged executable
+        shell: pwsh
         run: |
-          python -m pip install pyinstaller==6.11.1
-          python -m PyInstaller --noconfirm --clean --onefile --windowed --name SpacePilot spacepilot.py
+          $version = python -c "from core import VERSION; print(VERSION)"
+          $exe = (Resolve-Path "dist/SpacePilot.exe").Path
+          $p = Start-Process -FilePath $exe -ArgumentList @("--self-test","--expected-version",$version) -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "Executable self-test failed" }
+          $ui = Start-Process -FilePath $exe -ArgumentList "--ui-self-test" -Wait -PassThru
+          if ($ui.ExitCode -ne 0) { throw "Desktop UI self-test failed" }
       - uses: actions/upload-artifact@v4
         with:
           name: SpacePilot-Windows
           path: dist/SpacePilot.exe
           if-no-files-found: error
+
+  publish-release:
+    needs: build
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: SpacePilot-Windows
+          path: release-files
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install signing dependency
+        run: python -m pip install -r requirements.txt
+      - name: Sign and publish tested executable
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SPACEPILOT_SIGNING_PRIVATE_KEY: ${{ secrets.SPACEPILOT_SIGNING_PRIVATE_KEY }}
+        run: |
+          public=$(python -c 'from release_trust import PUBLISHER_PUBLIC_KEY; print(PUBLISHER_PUBLIC_KEY)')
+          if [ -z "$public" ] || [ -z "$SPACEPILOT_SIGNING_PRIVATE_KEY" ]; then
+            echo "Signing not configured; build artifact is available but no trusted release was published."
+            exit 0
+          fi
+          version=$(python -c 'from core import VERSION; print(VERSION)')
+          tag="v$version"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "This release version already exists; increment VERSION for a new publication."
+            exit 0
+          fi
+          python -m scripts.sign_release release-files
+          cd release-files
+          sha256sum -c SpacePilot.exe.sha256
+          gh release create "$tag" SpacePilot.exe SpacePilot.exe.sha256 SpacePilot-update.json \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "SpacePilot $tag for Windows" --generate-notes

@@ -1,8 +1,8 @@
 @echo off
 cd /d "%~dp0"
-py -3 -m unittest discover -s tests -v
+py -3 -m pip install -r requirements.txt pyinstaller==6.11.1
 if errorlevel 1 goto fail
-py -3 -m pip install pyinstaller==6.11.1
+py -3 -m unittest discover -s tests -v
 if errorlevel 1 goto fail
 py -3 -m PyInstaller --noconfirm --clean --onefile --windowed --name SpacePilot spacepilot.py
 if errorlevel 1 goto fail

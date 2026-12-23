@@ -66,6 +66,14 @@ class ArchiveTests(unittest.TestCase):
         self.assertEqual([item.path for item in result.items], [good])
         self.assertTrue(is_protected_name("Program Files"))
 
+    def test_progress_reports_exact_final_totals(self):
+        self.make("old.pdf", 200)
+        self.make("old.zip", 400)
+        reports=[]
+        result=self.scan(progress=lambda n,m,b,path:reports.append((n,m,b,path)))
+        self.assertEqual(reports[-1][:3],(2,2,600))
+        self.assertEqual(result.count,2)
+
     def test_cancellation_returns_explicit_partial_status(self):
         self.make("old.pdf")
         cancel = threading.Event()

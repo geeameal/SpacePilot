@@ -10,7 +10,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 RELEASES = "https://github.com/geeameal/SpacePilot/releases"
 REPARSE = 0x400
 
@@ -115,20 +115,36 @@ def iter_files(root: Path, recursive=True):
             continue
 
 
-def scan(rules: tuple[Rule, ...], now=None) -> list[Candidate]:
+def scan(rules: tuple[Rule, ...], now=None, progress=None) -> list[Candidate]:
     now = time.time() if now is None else now
-    return [c for rule in rules for p, _ in iter_files(rule.root, rule.recursive)
-            if (c := eligible(rule, p, now)) is not None]
+    result = []
+    examined = 0
+    last_report = 0.0
+    for rule in rules:
+        for p, _ in iter_files(rule.root, rule.recursive):
+            examined += 1
+            c = eligible(rule, p, now)
+            if c is not None:
+                result.append(c)
+            tick = time.monotonic()
+            if progress and tick - last_report >= .25:
+                progress(examined, len(result))
+                last_report = tick
+    if progress:
+        progress(examined, len(result))
+    return result
 
 
-def clean(candidates: list[Candidate], approved_rules: tuple[Rule, ...], now=None):
+def clean(candidates: list[Candidate], approved_rules: tuple[Rule, ...], now=None, progress=None):
     """Revalidate the exact preview immediately before deleting each file."""
     now = time.time() if now is None else now
     removed = 0
     bytes_removed = 0
     skipped = 0
     seen = set()
-    for c in candidates:
+    for index, c in enumerate(candidates, 1):
+        if progress and (index == 1 or index % 20 == 0 or index == len(candidates)):
+            progress(index - 1, len(candidates))
         if c.path in seen or c.rule not in approved_rules:
             skipped += 1
             continue
@@ -143,6 +159,8 @@ def clean(candidates: list[Candidate], approved_rules: tuple[Rule, ...], now=Non
             bytes_removed += c.size
         except OSError:
             skipped += 1
+    if progress:
+        progress(len(candidates), len(candidates))
     return removed, bytes_removed, skipped
 
 
@@ -167,15 +185,24 @@ def disk_usage():
     return result
 
 
-def largest_files(root: Path, limit=50, minimum_bytes=100 * 1024**2):
+def largest_files(root: Path, limit=50, minimum_bytes=100 * 1024**2, progress=None):
     heap = []
+    examined = 0
+    last_report = 0.0
     for p, s in iter_files(root):
+        examined += 1
+        tick = time.monotonic()
+        if progress and tick - last_report >= .25:
+            progress(examined)
+            last_report = tick
         if s.st_size >= minimum_bytes:
             item = (s.st_size, str(p))
             if len(heap) < limit:
                 heapq.heappush(heap, item)
             elif item > heap[0]:
                 heapq.heapreplace(heap, item)
+    if progress:
+        progress(examined)
     return sorted(heap, reverse=True)
 
 

@@ -2,7 +2,7 @@
 
 A lightweight Windows utility for storage monitoring, review-first disk cleanup and finding large files. Built for people who regularly handle large projects, datasets, and development tools.
 
-**v0.2.0 — development preview**, not yet a production-ready cleaner. Always review what is selected, back up important files and test the app with nonessential data first.
+**v0.3.0 — development preview**, not yet a production-ready cleaner. Always review what is selected, back up important files and test the app with nonessential data first.
 
 ## Get started
 
@@ -16,7 +16,7 @@ On Windows 10/11, install Python 3.11 or newer with Tkinter (included in the sta
 ```bat
 py -3 spacepilot.py
 ```
-No Python packages are needed at runtime. Do not run as Administrator.
+Source execution requires the signing-verification dependency: `py -3 -m pip install -r requirements.txt`. The packaged executable includes it. Do not run as Administrator.
 
 ## How it works
 - **Disk dashboard:** fixed internal drives, capacity, free space and low-space status.
@@ -26,7 +26,8 @@ No Python packages are needed at runtime. Do not run as Administrator.
 - **Smart archive:** scan a personal folder or drive with adjustable age (30–365 days) and minimum size (10–1024 MiB). Recommendations use the most recent of recorded access, modification and available creation timestamps. See the largest 250 matches, their paths, dates and estimated logical bytes. Cancel a long scan, export displayed candidates as CSV, or select an external destination to check capacity. This is a read-only, on-demand recommendation engine: it never transfers or deletes files. Windows can disable or delay access-time updates, so old timestamps are not proof of inactivity. Copy projects as complete units with related files, verify them, and decide manually whether to remove originals. Do not treat different drive letters as proof of separate physical drives.
 - **Monitoring:** optional Windows scheduled task every two hours, while signed in; alerts below 15% free, at most once per day. No background resident scan or scheduled deletion. Disable monitoring before relocating or deleting the application.
 - **History:** local rotating log under Local AppData/SpacePilot.
-- **Updates:** manually check the project's official GitHub release metadata and open the release page. No silent downloading or execution.
+- **Progress:** the operation bar animates during discovery and displays live scanned/matching file counts. Cleanup and update downloads show measurable progress when a total is known.
+- **Updates:** publisher-signed release checks at launch and daily, and optional user-confirmed side-by-side installation (after the publisher configures a pinned signing key). A verified, newer release can specify a minimum supported version. An unavailable, unsigned or invalid service cannot lock the app. See [Update guidance](docs/UPDATES.md).
 
 ## Archive workflow
 1. Select **Smart archive**, then a personal source folder or drive (e.g. your D: project folder).
@@ -46,8 +47,8 @@ For deeper OS-managed cleanup, the app links to Windows storage settings rather 
 
 ## Development
 ```bat
+py -3 -m pip install -r requirements.txt pyinstaller==6.11.1
 py -3 -m unittest discover -s tests -v
-py -3 -m pip install pyinstaller
 py -3 -m PyInstaller --noconfirm --clean --onefile --windowed --name SpacePilot spacepilot.py
 ```
 The executable is built in `dist/SpacePilot.exe`. GitHub Actions builds it on Windows and uploads it as an artifact.
@@ -58,6 +59,6 @@ The executable is built in `dist/SpacePilot.exe`. GitHub Actions builds it on Wi
 - More narrowly validated cache categories and safe Windows-native cleanup integration.
 - User-configurable opt-in automatic cleanup after safety testing.
 - Duplicate finder (read-only first), CPU/RAM monitoring, startup diagnostics.
-- Verified release checksums and optional guided upgrade flow.
+- Activate the publisher signing key and test the signed upgrade bridge on actual Windows installations.
 
 MIT license; community feedback is welcome.

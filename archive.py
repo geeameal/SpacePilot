@@ -125,7 +125,7 @@ def _candidate(path, info, now, days, minimum):
 
 
 def archive_scan(root: Path, days=90, minimum_bytes=100 * MIB,
-                 limit=MAX_RESULTS, now=None, cancel=None) -> ArchiveResult:
+                 limit=MAX_RESULTS, now=None, cancel=None, progress=None) -> ArchiveResult:
     """Scan only metadata. No files are opened, written, moved or removed."""
     if not 1 <= days <= 3650 or minimum_bytes < 1 or not 1 <= limit <= 1000:
         raise ValueError("Invalid age, size or result limit")
@@ -138,8 +138,16 @@ def archive_scan(root: Path, days=90, minimum_bytes=100 * MIB,
     stack = [root]
     heap = []
     count = total_bytes = examined = skipped = 0
+    last_report = 0.0
+    def report(directory, force=False):
+        nonlocal last_report
+        tick = time.monotonic()
+        if progress and (force or tick - last_report >= .25):
+            last_report = tick
+            progress(examined, count, total_bytes, str(directory))
     while stack and not (cancel and cancel.is_set()):
         directory = stack.pop()
+        report(directory)
         try:
             checked_directory(directory)
             if directory != root and (_is_hidden_system(safe_stat(directory)) or
@@ -162,6 +170,7 @@ def archive_scan(root: Path, days=90, minimum_bytes=100 * MIB,
                             stack.append(path)
                         elif stat.S_ISREG(info.st_mode):
                             examined += 1
+                            report(directory)
                             candidate = _candidate(path, info, now, days, minimum_bytes)
                             if candidate:
                                 count += 1
@@ -175,5 +184,6 @@ def archive_scan(root: Path, days=90, minimum_bytes=100 * MIB,
                         skipped += 1
         except (OSError, ValueError):
             skipped += 1
+    report(root, force=True)
     return ArchiveResult(tuple(x[2] for x in sorted(heap, reverse=True)), count,
                          total_bytes, examined, skipped, bool(cancel and cancel.is_set()))
